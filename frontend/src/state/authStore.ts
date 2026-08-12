@@ -13,6 +13,7 @@ interface AuthState {
   login: (username: string, password: string) => Promise<void>;
   register: (username: string, email: string, password: string) => Promise<void>;
   logout: () => void;
+  updateRating: (rating: number) => void;
 }
 
 const stored = getStoredAuth();
@@ -32,7 +33,7 @@ function applyAuth(
   });
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
   token: stored?.token ?? null,
   userId: stored?.userId ?? null,
   username: stored?.username ?? null,
@@ -66,5 +67,14 @@ export const useAuthStore = create<AuthState>((set) => ({
     clearAuth();
     resetStompConnection();
     set({ token: null, userId: null, username: null, rating: null });
+  },
+
+  // Keeps the displayed rating in sync after a match changes it server-side (login/register
+  // responses are the only other place `rating` gets set, and those only happen once per session).
+  updateRating: (rating) => {
+    const { token, userId, username } = get();
+    if (token == null || userId == null || username == null) return;
+    storeAuth({ token, userId, username, rating });
+    set({ rating });
   },
 }));

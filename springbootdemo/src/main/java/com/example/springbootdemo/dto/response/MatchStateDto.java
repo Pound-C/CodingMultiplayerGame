@@ -9,6 +9,7 @@ public record MatchStateDto(
         MatchMode mode,
         MatchStatus status,
         String roomCode,
+        Long hostUserId,
         Long problemId,
         String problemTitle,
         Integer durationSeconds,

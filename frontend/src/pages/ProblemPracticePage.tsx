@@ -4,7 +4,7 @@ import { api } from "../api/client";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { CodeEditor } from "../components/Editor";
 import { RunResultsPanel } from "../components/RunResultsPanel";
-import { useDoubleConfirm } from "../hooks/useDoubleConfirm";
+import { useConfirm } from "../hooks/useConfirm";
 import type { Language, MatchState, ProblemDetail, RunResult, SubmissionResult } from "../api/types";
 
 const STUB_FIELD: Record<Language, keyof ProblemDetail> = {
@@ -116,7 +116,7 @@ export function ProblemPracticePage() {
     }
   }
 
-  const submitConfirm = useDoubleConfirm(handleSubmit);
+  const submitConfirm = useConfirm(handleSubmit);
 
   async function handlePlaySolo() {
     if (!problem) return;
@@ -187,21 +187,12 @@ export function ProblemPracticePage() {
         )}
       </div>
 
-      {submitConfirm.step === 1 && (
+      {submitConfirm.confirming && (
         <ConfirmDialog
           title="Submit your solution?"
           message="This will be graded against all test cases (not just the samples). Are you sure you want to submit?"
-          confirmLabel="Yes, continue"
-          onConfirm={submitConfirm.confirmFirst}
-          onCancel={submitConfirm.cancel}
-        />
-      )}
-      {submitConfirm.step === 2 && (
-        <ConfirmDialog
-          title="Are you absolutely sure?"
-          message="This is your official attempt. Confirm to submit for real."
           confirmLabel="Submit"
-          onConfirm={submitConfirm.confirmSecond}
+          onConfirm={submitConfirm.confirm}
           onCancel={submitConfirm.cancel}
         />
       )}

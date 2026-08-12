@@ -8,4 +8,7 @@ public record MatchParticipantDto(
         Integer rating,
         ParticipantStatus status,
         Long finishTimeMs,
-        Integer rank) {}
+        Integer rank,
+        /** Best submission so far in this match, so opponents can see live progress. Null if no judged submission yet. */
+        Integer passedTests,
+        Integer totalTests) {}

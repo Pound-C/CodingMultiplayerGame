@@ -10,15 +10,20 @@ export function RunResultsPanel({ result }: { result: RunResult }) {
   }
 
   const passedCount = result.cases.filter((c) => c.passed).length;
+  const sampleCases = result.cases.filter((c) => !c.hidden);
+  const hiddenCases = result.cases.filter((c) => c.hidden);
 
   return (
     <div className="result run-result">
       <p>
-        Sample results: <strong>{passedCount} / {result.cases.length} passed</strong>
+        Results: <strong>{passedCount} / {result.cases.length} passed</strong>
+        {hiddenCases.length > 0 && (
+          <span className="hidden-note"> ({hiddenCases.length} of them hidden — full details on Submit)</span>
+        )}
       </p>
-      {result.cases.map((c, i) => (
-        <div key={i} className={`run-case ${c.passed ? "run-case-pass" : "run-case-fail"}`}>
-          <div className="run-case-header">Case {i + 1}: {c.passed ? "Passed" : "Failed"}</div>
+      {sampleCases.map((c, i) => (
+        <div key={`sample-${i}`} className={`run-case ${c.passed ? "run-case-pass" : "run-case-fail"}`}>
+          <div className="run-case-header">Sample {i + 1}: {c.passed ? "Passed" : "Failed"}</div>
           <div>
             Input: <code>{c.input}</code>
           </div>
@@ -33,6 +38,19 @@ export function RunResultsPanel({ result }: { result: RunResult }) {
           {c.error && <div>Error: <code>{c.error}</code></div>}
         </div>
       ))}
+      {hiddenCases.length > 0 && (
+        <div className="hidden-cases-row">
+          {hiddenCases.map((c, i) => (
+            <span
+              key={`hidden-${i}`}
+              className={`hidden-case-chip ${c.passed ? "hidden-case-pass" : "hidden-case-fail"}`}
+              title={c.passed ? "Passed" : "Failed"}
+            >
+              Hidden {i + 1}: {c.passed ? "✓" : "✗"}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,10 +1,15 @@
 import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { DuelQueuePage } from "./pages/DuelQueuePage";
+import { LeaderboardPage } from "./pages/LeaderboardPage";
+import { LobbyPage } from "./pages/LobbyPage";
+import { LobbyRoomPage } from "./pages/LobbyRoomPage";
 import { LoginPage } from "./pages/LoginPage";
+import { MatchHistoryPage } from "./pages/MatchHistoryPage";
 import { MatchPage } from "./pages/MatchPage";
 import { ProblemPracticePage } from "./pages/ProblemPracticePage";
 import { ProblemsPage } from "./pages/ProblemsPage";
+import { ProfilePage } from "./pages/ProfilePage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { useAuthStore } from "./state/authStore";
 import "./App.css";
@@ -23,14 +28,17 @@ function NavBar() {
         <>
           <Link to="/problems">Problems</Link>
           <Link to="/play/duel">Duel</Link>
+          <Link to="/play/lobby">Lobby</Link>
+          <Link to="/history">History</Link>
+          <Link to="/leaderboard">Leaderboard</Link>
         </>
       )}
       <div className="spacer" />
       {username ? (
         <>
-          <span className="user-chip">
+          <Link to="/profile" className="user-chip">
             {username} · {rating}
-          </span>
+          </Link>
           <button onClick={logout}>Log out</button>
         </>
       ) : (
@@ -56,7 +64,12 @@ function App() {
             <Route path="/problems" element={<ProblemsPage />} />
             <Route path="/problems/:slug" element={<ProblemPracticePage />} />
             <Route path="/play/duel" element={<DuelQueuePage />} />
+            <Route path="/play/lobby" element={<LobbyPage />} />
+            <Route path="/lobby/:id" element={<LobbyRoomPage />} />
             <Route path="/matches/:id" element={<MatchPage />} />
+            <Route path="/history" element={<MatchHistoryPage />} />
+            <Route path="/leaderboard" element={<LeaderboardPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
           </Route>
         </Routes>
       </main>

@@ -8,4 +8,6 @@ public interface TestCaseRepository extends JpaRepository<TestCase, Long> {
     List<TestCase> findByProblemIdOrderByOrderIndexAsc(Long problemId);
 
     List<TestCase> findByProblemIdAndIsSampleTrueOrderByOrderIndexAsc(Long problemId);
+
+    List<TestCase> findByProblemIdAndIsSampleFalseOrderByOrderIndexAsc(Long problemId);
 }

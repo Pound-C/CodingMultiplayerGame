@@ -1,5 +1,6 @@
 package com.example.springbootdemo.api;
 
+import com.example.springbootdemo.dto.request.LobbyJoinRequest;
 import com.example.springbootdemo.dto.request.SingleMatchCreateRequest;
 import com.example.springbootdemo.dto.response.MatchHistoryEntryDto;
 import com.example.springbootdemo.dto.response.MatchStateDto;
@@ -55,5 +56,26 @@ public class MatchController {
     public ResponseEntity<Void> leaveDuelQueue(@AuthenticationPrincipal AuthenticatedUser user) {
         duelQueueService.leaveQueue(user.id());
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/lobby")
+    public ResponseEntity<MatchStateDto> createLobbyRoom(@AuthenticationPrincipal AuthenticatedUser user) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(matchService.createLobbyRoom(user));
+    }
+
+    @PostMapping("/lobby/join")
+    public MatchStateDto joinLobbyRoom(
+            @AuthenticationPrincipal AuthenticatedUser user, @Valid @RequestBody LobbyJoinRequest request) {
+        return matchService.joinLobbyRoom(user, request.roomCode());
+    }
+
+    @PostMapping("/{id}/start")
+    public MatchStateDto startLobbyMatch(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id) {
+        return matchService.startLobbyMatch(user, id);
+    }
+
+    @PostMapping("/{id}/leave")
+    public MatchStateDto leaveLobbyRoom(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id) {
+        return matchService.leaveLobbyRoom(user, id);
     }
 }

@@ -4,7 +4,7 @@ import { api } from "../api/client";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { CodeEditor } from "../components/Editor";
 import { RunResultsPanel } from "../components/RunResultsPanel";
-import { useDoubleConfirm } from "../hooks/useDoubleConfirm";
+import { useConfirm } from "../hooks/useConfirm";
 import { useAuthStore } from "../state/authStore";
 import { subscribeWhenReady } from "../ws/connection";
 import type { Language, MatchState, ProblemDetail, RunResult, SubmissionResult } from "../api/types";
@@ -25,17 +25,28 @@ function formatClock(seconds: number): string {
   return `${m}:${rem.toString().padStart(2, "0")}`;
 }
 
+// You see your own exact score (need the precision to know what to fix); opponents only ever
+// see a percentage, so they can't read off exactly how many hidden test cases there are.
+function formatScore(passed: number, total: number, isMe: boolean): string {
+  if (isMe) return `${passed}/${total}`;
+  return `${Math.round((passed / total) * 100)}%`;
+}
+
 export function MatchPage() {
   const { id } = useParams<{ id: string }>();
   const matchId = Number(id);
   const navigate = useNavigate();
   const myUserId = useAuthStore((s) => s.userId);
+  const updateRating = useAuthStore((s) => s.updateRating);
+  const ratingSyncedRef = useRef(false);
 
   const [match, setMatch] = useState<MatchState | null>(null);
   const [problem, setProblem] = useState<ProblemDetail | null>(null);
   const [language, setLanguage] = useState<Language>("JAVA");
   const [code, setCode] = useState("");
   const [result, setResult] = useState<SubmissionResult | null>(null);
+  const [runResult, setRunResult] = useState<RunResult | null>(null);
+  const [running, setRunning] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
@@ -43,6 +54,7 @@ export function MatchPage() {
 
   useEffect(() => {
     if (!Number.isFinite(matchId)) return;
+    ratingSyncedRef.current = false;
     api
       .get<MatchState>(`/api/matches/${matchId}`)
       .then((m) => {
@@ -79,6 +91,17 @@ export function MatchPage() {
     return () => window.clearInterval(interval);
   }, [match?.startedAtEpochMs, match?.durationSeconds]);
 
+  // The match record carries the authoritative post-match rating; the navbar's cached rating
+  // (set once at login) would otherwise stay stale until the next login.
+  useEffect(() => {
+    if (match?.status !== "FINISHED" || ratingSyncedRef.current) return;
+    const me = match.participants.find((p) => p.userId === myUserId);
+    if (me) {
+      updateRating(me.rating);
+      ratingSyncedRef.current = true;
+    }
+  }, [match, myUserId, updateRating]);
+
   function stopPolling() {
     if (pollHandle.current) {
       clearInterval(pollHandle.current.interval);
@@ -111,6 +134,25 @@ export function MatchPage() {
     }
   }
 
+  async function handleRun() {
+    if (!problem) return;
+    setRunning(true);
+    setError(null);
+    setRunResult(null);
+    try {
+      const outcome = await api.post<RunResult>("/api/submissions/run", {
+        problemId: problem.id,
+        language,
+        sourceCode: code,
+      });
+      setRunResult(outcome);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Run failed");
+    } finally {
+      setRunning(false);
+    }
+  }
+
   async function handleSubmit() {
     if (!problem || !match) return;
     setSubmitting(true);
@@ -131,6 +173,8 @@ export function MatchPage() {
       setSubmitting(false);
     }
   }
+
+  const submitConfirm = useConfirm(handleSubmit);
 
   if (error) return <p className="error">{error}</p>;
   if (!match || !problem) return <p>Loading match...</p>;
@@ -156,6 +200,9 @@ export function MatchPage() {
           <div key={p.userId} className={`participant-card ${p.userId === myUserId ? "me" : ""}`}>
             <span className="username">{p.username}</span>
             <span className="rating">{p.rating}</span>
+            {p.totalTests != null && p.passedTests != null && (
+              <span className="score">{formatScore(p.passedTests, p.totalTests, p.userId === myUserId)}</span>
+            )}
             <span className={`status status-${p.status.toLowerCase()}`}>{p.status}</span>
             {p.rank && <span className="rank">#{p.rank}</span>}
           </div>
@@ -196,9 +243,16 @@ export function MatchPage() {
             <option value="JAVASCRIPT">JavaScript</option>
           </select>
           <CodeEditor language={language} value={code} onChange={setCode} />
-          <button onClick={handleSubmit} disabled={submitting || finished}>
-            {submitting ? "Submitting..." : finished ? "Match finished" : "Submit"}
-          </button>
+          <div className="editor-actions">
+            <button onClick={handleRun} disabled={running || submitting || finished}>
+              {running ? "Running..." : "Run"}
+            </button>
+            <button className="primary" onClick={submitConfirm.request} disabled={submitting || running || finished}>
+              {submitting ? "Submitting..." : finished ? "Match finished" : "Submit"}
+            </button>
+          </div>
+
+          {runResult && <RunResultsPanel result={runResult} />}
           {result && (
             <div className="result">
               <p>
@@ -217,6 +271,16 @@ export function MatchPage() {
           )}
         </div>
       </div>
+
+      {submitConfirm.confirming && (
+        <ConfirmDialog
+          title="Submit your solution?"
+          message="This is your official attempt in this match, graded against all test cases. Are you sure you want to submit?"
+          confirmLabel="Submit"
+          onConfirm={submitConfirm.confirm}
+          onCancel={submitConfirm.cancel}
+        />
+      )}
     </div>
   );
 }

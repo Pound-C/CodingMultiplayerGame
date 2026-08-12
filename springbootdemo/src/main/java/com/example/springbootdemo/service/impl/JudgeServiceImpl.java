@@ -34,6 +34,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -79,10 +80,12 @@ public class JudgeServiceImpl implements JudgeService {
             submission.setStatus(SubmissionStatus.INTERNAL_ERROR);
             submission.setFailMessage("Internal error preparing the judge sandbox");
             submission.setJudgedAt(Instant.now());
+            submission.setPassedTests(0);
         } else {
             applyResult(submission, testCases, execution.runResult());
         }
 
+        updateParticipantOnGraded(submission);
         submissionRepository.save(submission);
         logger.info("Finished judging submission id={}, status={}", submissionId, submission.getStatus());
 
@@ -100,11 +103,21 @@ public class JudgeServiceImpl implements JudgeService {
                 .orElseThrow(() -> new DataNotFoundException("Problem not found: " + request.problemId()));
         List<TestCase> samples =
                 testCaseRepository.findByProblemIdAndIsSampleTrueOrderByOrderIndexAsc(problem.getId());
+        List<TestCase> hidden =
+                testCaseRepository.findByProblemIdAndIsSampleFalseOrderByOrderIndexAsc(problem.getId());
+        // Check about half the hidden cases too (pass/fail only, never their input/output) so Run
+        // can't be gamed by hardcoding just the two visible samples — but leave the rest exclusively
+        // for Submit, so there's still real coverage you haven't already seen pass.
+        int hiddenToCheck = (hidden.size() + 1) / 2;
+        List<TestCase> hiddenSubset = hidden.subList(0, Math.min(hiddenToCheck, hidden.size()));
 
-        SandboxExecution execution = execute(problem, request.language(), request.sourceCode(), samples);
+        List<TestCase> runCases = new ArrayList<>(samples);
+        runCases.addAll(hiddenSubset);
+
+        SandboxExecution execution = execute(problem, request.language(), request.sourceCode(), runCases);
         RunResultDto result = execution.prepError() != null
                 ? new RunResultDto(false, "Internal error preparing the sandbox", List.of())
-                : toRunResultDto(execution.runResult(), samples);
+                : toRunResultDto(execution.runResult(), runCases, samples.size());
 
         logger.debug(Logging.logExit(result.ranSuccessfully()));
         return result;
@@ -139,12 +152,14 @@ public class JudgeServiceImpl implements JudgeService {
             submission.setStatus(SubmissionStatus.TIME_LIMIT_EXCEEDED);
             submission.setFailMessage("Execution exceeded the time limit");
             submission.setJudgedAt(Instant.now());
+            submission.setPassedTests(0);
             return;
         }
         if (runResult.infraError() != null) {
             submission.setStatus(SubmissionStatus.INTERNAL_ERROR);
             submission.setFailMessage("Judge infrastructure error: " + truncate(runResult.infraError()));
             submission.setJudgedAt(Instant.now());
+            submission.setPassedTests(0);
             return;
         }
         if (runResult.exitCode() == 42) {
@@ -152,6 +167,7 @@ public class JudgeServiceImpl implements JudgeService {
             submission.setStatus(SubmissionStatus.COMPILE_ERROR);
             submission.setFailMessage(truncate(runResult.stderr()));
             submission.setJudgedAt(Instant.now());
+            submission.setPassedTests(0);
             return;
         }
 
@@ -161,6 +177,7 @@ public class JudgeServiceImpl implements JudgeService {
             submission.setStatus(looksLikeSyntaxError ? SubmissionStatus.COMPILE_ERROR : SubmissionStatus.RUNTIME_ERROR);
             submission.setFailMessage(truncate(!runResult.stderr().isBlank() ? runResult.stderr() : runResult.stdout()));
             submission.setJudgedAt(Instant.now());
+            submission.setPassedTests(0);
             return;
         }
 
@@ -172,7 +189,6 @@ public class JudgeServiceImpl implements JudgeService {
         if (output.passed() == output.total()) {
             submission.setStatus(SubmissionStatus.ACCEPTED);
             submission.setFailMessage(null);
-            markParticipantSolvedIfApplicable(submission);
             return;
         }
 
@@ -190,7 +206,7 @@ public class JudgeServiceImpl implements JudgeService {
         firstFail.ifPresent(c -> submission.setFailMessage(truncate(describeFailure(testCases, c))));
     }
 
-    private RunResultDto toRunResultDto(SandboxRunResult runResult, List<TestCase> samples) {
+    private RunResultDto toRunResultDto(SandboxRunResult runResult, List<TestCase> runCases, int sampleCount) {
         if (runResult.timedOut()) {
             return new RunResultDto(false, "Execution exceeded the time limit", List.of());
         }
@@ -209,12 +225,18 @@ public class JudgeServiceImpl implements JudgeService {
 
         List<RunCaseResultDto> cases = output.cases().stream()
                 .map(c -> {
-                    TestCase testCase = samples.get(c.caseNumber() - 1);
+                    boolean isHidden = c.caseNumber() - 1 >= sampleCount;
+                    boolean passed = c.status() == CaseStatus.PASS;
+                    if (isHidden) {
+                        return new RunCaseResultDto(true, null, null, passed, null, null);
+                    }
+                    TestCase testCase = runCases.get(c.caseNumber() - 1);
                     boolean isError = c.status() == CaseStatus.ERROR;
                     return new RunCaseResultDto(
+                            false,
                             testCase.getInput(),
                             testCase.getExpectedOutput(),
-                            c.status() == CaseStatus.PASS,
+                            passed,
                             isError ? null : c.actual(),
                             isError ? c.error() : null);
                 })
@@ -222,16 +244,25 @@ public class JudgeServiceImpl implements JudgeService {
         return new RunResultDto(true, null, cases);
     }
 
-    private void markParticipantSolvedIfApplicable(Submission submission) {
+    /**
+     * Every graded submission tied to a match updates that participant's status: SOLVED for an
+     * actual ACCEPTED, otherwise SUBMITTED (never downgraded back off SOLVED by a later attempt —
+     * though in practice a solve already ends the match before another submission could land).
+     */
+    private void updateParticipantOnGraded(Submission submission) {
         MatchParticipant participant = submission.getParticipant();
         if (participant == null) {
             return;
         }
-        participant.setStatus(ParticipantStatus.SOLVED);
-        if (participant.getMatch() != null && participant.getMatch().getStartedAt() != null) {
-            long finishMs =
-                    Duration.between(participant.getMatch().getStartedAt(), Instant.now()).toMillis();
-            participant.setFinishTimeMs(finishMs);
+        if (submission.getStatus() == SubmissionStatus.ACCEPTED) {
+            participant.setStatus(ParticipantStatus.SOLVED);
+            if (participant.getMatch() != null && participant.getMatch().getStartedAt() != null) {
+                long finishMs =
+                        Duration.between(participant.getMatch().getStartedAt(), Instant.now()).toMillis();
+                participant.setFinishTimeMs(finishMs);
+            }
+        } else if (participant.getStatus() != ParticipantStatus.SOLVED) {
+            participant.setStatus(ParticipantStatus.SUBMITTED);
         }
         matchParticipantRepository.save(participant);
     }

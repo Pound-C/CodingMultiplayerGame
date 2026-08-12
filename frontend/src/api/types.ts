@@ -55,8 +55,9 @@ export interface SubmissionResult {
 }
 
 export interface RunCaseResult {
-  input: string;
-  expectedOutput: string;
+  hidden: boolean;
+  input: string | null;
+  expectedOutput: string | null;
   passed: boolean;
   actual: string | null;
   error: string | null;
@@ -80,7 +81,7 @@ export interface MatchHistoryEntry {
 
 export type MatchMode = "SINGLE" | "DUEL" | "LOBBY";
 export type MatchStatus = "WAITING" | "IN_PROGRESS" | "FINISHED" | "CANCELLED";
-export type ParticipantStatus = "JOINED" | "READY" | "SOLVED" | "LEFT" | "DNF";
+export type ParticipantStatus = "JOINED" | "READY" | "SOLVED" | "SUBMITTED" | "LEFT" | "DNF";
 
 export interface MatchParticipant {
   userId: number;
@@ -89,6 +90,27 @@ export interface MatchParticipant {
   status: ParticipantStatus;
   finishTimeMs: number | null;
   rank: number | null;
+  /** Best submission so far in this match; null until they've had a judged attempt. */
+  passedTests: number | null;
+  totalTests: number | null;
+}
+
+export interface LeaderboardEntry {
+  rank: number;
+  userId: number;
+  username: string;
+  rating: number;
+}
+
+export interface ProfileStats {
+  userId: number;
+  username: string;
+  rating: number;
+  leaderboardRank: number;
+  matchesPlayed: number;
+  wins: number;
+  winRate: number;
+  problemsSolved: number;
 }
 
 export interface MatchState {
@@ -96,6 +118,7 @@ export interface MatchState {
   mode: MatchMode;
   status: MatchStatus;
   roomCode: string | null;
+  hostUserId: number | null;
   problemId: number | null;
   problemTitle: string | null;
   durationSeconds: number;
