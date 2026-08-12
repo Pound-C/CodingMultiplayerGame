@@ -1,0 +1,287 @@
+.navbar {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.9rem 1.5rem;
+  border-bottom: 1px solid #262a3d;
+  background-color: #191c28;
+}
+.navbar .brand {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #f0f1ff;
+}
+.navbar .spacer {
+  flex: 1;
+}
+.navbar .user-chip {
+  color: #a9adc9;
+  font-size: 0.95rem;
+}
+.navbar a {
+  color: #c3c6de;
+  font-size: 0.95rem;
+}
+.navbar a:hover {
+  color: #f0f1ff;
+}
+
+button.primary {
+  background-color: #4a56e2;
+  border-color: #4a56e2;
+  color: #fff;
+}
+button.primary:hover {
+  border-color: #7c8cff;
+}
+
+.play-solo-btn {
+  margin-left: 0.75rem;
+}
+
+main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+}
+
+.auth-page {
+  max-width: 360px;
+  margin: 3rem auto;
+}
+.auth-page form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.auth-page label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  color: #c3c6de;
+}
+
+.error {
+  color: #ff8383;
+  font-size: 0.9rem;
+}
+.field-error {
+  color: #ff8383;
+  font-size: 0.8rem;
+}
+
+.problem-list {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.problem-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #262a3d;
+  border-radius: 8px;
+  background-color: #191c28;
+}
+
+.badge {
+  margin-left: auto;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.badge-easy {
+  background-color: #143d2b;
+  color: #57d38c;
+}
+.badge-medium {
+  background-color: #453815;
+  color: #e8b84b;
+}
+.badge-hard {
+  background-color: #401a1a;
+  color: #f27373;
+}
+
+.practice-page {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(380px, 1.4fr);
+  gap: 2rem;
+  align-items: start;
+}
+.statement .badge {
+  margin-left: 0;
+}
+.statement-body {
+  white-space: pre-wrap;
+  color: #c3c6de;
+  line-height: 1.6;
+}
+.sample {
+  background-color: #191c28;
+  border: 1px solid #262a3d;
+  border-radius: 6px;
+  padding: 0.6rem 0.8rem;
+  margin-bottom: 0.6rem;
+  font-size: 0.9rem;
+}
+
+.editor-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  position: sticky;
+  top: 1rem;
+}
+.editor-pane select {
+  align-self: flex-start;
+}
+.editor-pane button {
+  align-self: flex-start;
+}
+
+.result {
+  border: 1px solid #262a3d;
+  border-radius: 8px;
+  padding: 0.9rem 1rem;
+  background-color: #191c28;
+}
+.result pre {
+  white-space: pre-wrap;
+  color: #ff8383;
+  margin: 0.5rem 0 0;
+}
+
+@media (max-width: 900px) {
+  .practice-page {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Duel queue */
+.duel-queue-page {
+  max-width: 420px;
+  margin: 3rem auto;
+  text-align: center;
+}
+.duel-queue-page .searching {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+.spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid #262a3d;
+  border-top-color: #7c8cff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Match page */
+.match-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.match-header .badge {
+  margin: 0 0.4rem 0 0;
+  position: static;
+}
+.badge-mode-single {
+  background-color: #262a3d;
+  color: #a9adc9;
+}
+.badge-mode-duel {
+  background-color: #2a1f45;
+  color: #b79bf0;
+}
+.badge-mode-lobby {
+  background-color: #1f3a45;
+  color: #7fd4e8;
+}
+.badge-status-in_progress {
+  background-color: #143d2b;
+  color: #57d38c;
+}
+.badge-status-finished {
+  background-color: #262a3d;
+  color: #a9adc9;
+}
+.badge-status-waiting {
+  background-color: #453815;
+  color: #e8b84b;
+}
+.timer {
+  font-variant-numeric: tabular-nums;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #f0f1ff;
+}
+
+.participants-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+.participant-card {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid #262a3d;
+  border-radius: 8px;
+  background-color: #191c28;
+  min-width: 180px;
+}
+.participant-card.me {
+  border-color: #4a56e2;
+}
+.participant-card .username {
+  font-weight: 600;
+}
+.participant-card .rating {
+  color: #a9adc9;
+  font-size: 0.85rem;
+}
+.participant-card .status {
+  margin-left: auto;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  color: #a9adc9;
+}
+.participant-card .status-solved {
+  color: #57d38c;
+}
+.participant-card .status-dnf {
+  color: #f27373;
+}
+.participant-card .rank {
+  font-weight: 700;
+  color: #e8b84b;
+}
+
+.match-result-banner {
+  padding: 0.9rem 1.2rem;
+  border-radius: 8px;
+  background-color: #143d2b;
+  color: #57d38c;
+  font-weight: 600;
+  margin-bottom: 1.25rem;
+}
